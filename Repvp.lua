@@ -38,6 +38,7 @@ local function v12()
 		NPCTracers = true,
 		PredictionAmount = 0.2,
 		CamlockEnabled = false
+		MommyAttack = false
 	}
 end
 local function v13()
@@ -1257,4 +1258,146 @@ task.spawn(function()
 		end
 	end
 end)
+
+t1.Data.FastAttackDelay = t1.Data.FastAttackDelay or 0.1
+t1.Data.MommyAttack     = t1.Data.MommyAttack     or false
+t1.Data.AutoAttackGun   = t1.Data.AutoAttackGun   or false
+t1.Data.GunShootAmount  = t1.Data.GunShootAmount  or 5
+
+_G.FastAttackDelay = t1.Data.FastAttackDelay
+_G.MommyAttack     = t1.Data.MommyAttack
+_G.AutoAttackGun   = t1.Data.AutoAttackGun
+_G.GunShootAmount  = t1.Data.GunShootAmount
+
+
+local _baseAttack = t3.Attack
+t3.Attack = function(self, ...)
+local delay = _G.FastAttackDelay or 0.1
+if self._lastFATick and (tick() - self._lastFATick) < delay then
+return
+end
+self._lastFATick = tick()
+return _baseAttack(self, ...)
+end
+
+
+do
+local f = Instance.new("Frame", ScrollingFrame)
+f.Size = UDim2.new(0, 210, 0, 30)
+f.BackgroundTransparency = 1
+
+local l = Instance.new("TextLabel", f)  
+l.Size = UDim2.new(0, 120, 1, 0)  
+l.Text = "  FA Delay (s):"  
+l.Font = Enum.Font.Jura  
+l.TextColor3 = Color3.fromRGB(255, 255, 255)  
+l.TextSize = 12  
+l.BackgroundTransparency = 1  
+l.TextXAlignment = Enum.TextXAlignment.Left  
+
+local b = Instance.new("TextBox", f)  
+b.Size = UDim2.new(0, 70, 0, 22)  
+b.Position = UDim2.new(0, 130, 0, 4)  
+b.BackgroundColor3 = Color3.new(0, 0, 0)  
+b.Text = tostring(_G.FastAttackDelay)  
+b.Font = Enum.Font.Jura  
+b.TextColor3 = Color3.fromRGB(255, 105, 180)  
+v30(b)  
+b.FocusLost:Connect(function()  
+    local v = tonumber(b.Text) or 0.1  
+    v = math.clamp(v, 0.05, 5)  
+    _G.FastAttackDelay = v  
+    t1.Data.FastAttackDelay = v  
+    v13()  
+    b.Text = tostring(v)  
+end)
+
+end
+
+
+RunService.Stepped:Connect(function()
+if _G.MommyAttack then
+local c = LocalPlayer.Character
+local h = c and c:FindFirstChildOfClass("Humanoid")
+if h and h.Health > 0 then
+_baseAttack(v147)
+end
+end
+end)
+
+createFrame("Mommy Attack", function()
+_G.MommyAttack = not _G.MommyAttack
+t1.Data.MommyAttack = _G.MommyAttack
+v13()
+return _G.MommyAttack
+end, "MommyAttack")
+
+
+local gunRunning = false
+
+local function startGunLoop()
+if gunRunning then return end
+gunRunning = true
+task.spawn(function()
+while _G.AutoAttackGun do
+local c = LocalPlayer.Character
+local h = c and c:FindFirstChildOfClass("Humanoid")
+if c and h and h.Health > 0 then
+local tool = c:FindFirstChildOfClass("Tool")
+if tool and tool.ToolTip == "Gun" then
+local n = math.floor(tonumber(_G.GunShootAmount) or 5)
+for _ = 1, n do
+if not _G.AutoAttackGun then break end
+pcall(function() tool:Activate() end)
+task.wait(0.04)
+end
+end
+end
+task.wait(0.35)
+end
+gunRunning = false
+end)
+end
+
+createFrame("Auto Attack Gun", function()
+_G.AutoAttackGun = not _G.AutoAttackGun
+t1.Data.AutoAttackGun = _G.AutoAttackGun
+v13()
+if _G.AutoAttackGun then startGunLoop() end
+return _G.AutoAttackGun
+end, "AutoAttackGun")
+
+
+do
+local f = Instance.new("Frame", ScrollingFrame)
+f.Size = UDim2.new(0, 210, 0, 30)
+f.BackgroundTransparency = 1
+
+local l = Instance.new("TextLabel", f)  
+l.Size = UDim2.new(0, 120, 1, 0)  
+l.Text = "  Gun Shots:"  
+l.Font = Enum.Font.Jura  
+l.TextColor3 = Color3.fromRGB(255, 255, 255)  
+l.TextSize = 12  
+l.BackgroundTransparency = 1  
+l.TextXAlignment = Enum.TextXAlignment.Left  
+
+local b = Instance.new("TextBox", f)  
+b.Size = UDim2.new(0, 70, 0, 22)  
+b.Position = UDim2.new(0, 130, 0, 4)  
+b.BackgroundColor3 = Color3.new(0, 0, 0)  
+b.Text = tostring(_G.GunShootAmount)  
+b.Font = Enum.Font.Jura  
+b.TextColor3 = Color3.fromRGB(255, 105, 180)  
+v30(b)  
+b.FocusLost:Connect(function()  
+    local v = math.floor(tonumber(b.Text) or 5)  
+    v = math.clamp(v, 1, 20)  
+    _G.GunShootAmount = v  
+    t1.Data.GunShootAmount = v  
+    v13()  
+    b.Text = tostring(v)  
+end)
+
+end
 print("PROJECT MOMMY Fully Loaded!")
